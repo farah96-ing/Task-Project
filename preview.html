@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Project Task Manager Pro</title>
+
+<style>
+body{
+    font-family: Arial;
+    background:#f4f6f9;
+    padding:20px;
+}
+.container{
+    max-width:1000px;
+    margin:auto;
+    background:white;
+    padding:25px;
+    border-radius:10px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.1);
+}
+h2{
+    text-align:center;
+}
+
+input[type="text"], textarea{
+    width:100%;
+    padding:6px;
+    margin-top:5px;
+}
+
+button{
+    padding:6px 12px;
+    margin-top:5px;
+    cursor:pointer;
+}
+
+.task{
+    border:1px solid #ddd;
+    margin-top:15px;
+    border-radius:6px;
+    background:#fafafa;
+}
+
+.task-header{
+    padding:12px;
+    background:#e9ecef;
+    display:flex;
+    align-items:center;
+    cursor:pointer;
+}
+
+.subtask{
+    margin-left:30px;
+    border-left:3px solid #ccc;
+    padding:15px;
+    margin-top:10px;
+    background:#fff;
+}
+
+.checkbox{
+    transform: scale(1.6);
+    margin-right:10px;
+    cursor:pointer;
+}
+
+.progress-bar{
+    width:100%;
+    background:#ddd;
+    border-radius:20px;
+    overflow:hidden;
+    margin:15px 0;
+}
+.progress{
+    height:25px;
+    width:0%;
+    background:#4CAF50;
+    text-align:center;
+    color:white;
+    font-weight:bold;
+    line-height:25px;
+}
+
+label{
+    font-size:13px;
+    font-weight:bold;
+    display:block;
+    margin-top:8px;
+}
+
+.dashboard{
+    display:flex;
+    justify-content:space-between;
+    margin-top:20px;
+    padding:15px;
+    background:#f1f3f5;
+    border-radius:8px;
+}
+
+.card{
+    width:23%;
+    background:white;
+    padding:10px;
+    border-radius:6px;
+    text-align:center;
+    box-shadow:0 2px 5px rgba(0,0,0,0.1);
+}
+
+.collapsible-content{
+    display:none;
+    padding:15px;
+}
+
+small{
+    color:#555;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Project Task Manager Pro</h2>
+
+<label>Project Name:</label>
+<input type="text" id="projectName" placeholder="Enter project name">
+
+<!-- Overall Progress -->
+<div class="progress-bar">
+<div class="progress" id="progressBar">0%</div>
+</div>
+<p id="progressText">Completed: 0% | Remaining: 100%</p>
+
+<!-- Dashboard Summary -->
+<div class="dashboard">
+<div class="card">
+<h4>Total Items</h4>
+<p id="totalItems">0</p>
+</div>
+<div class="card">
+<h4>Completed</h4>
+<p id="completedItems">0</p>
+</div>
+<div class="card">
+<h4>Pending</h4>
+<p id="pendingItems">0</p>
+</div>
+<div class="card">
+<h4>Completion %</h4>
+<p id="completionPercent">0%</p>
+</div>
+</div>
+
+<h3>Add Main Task</h3>
+<input type="text" id="taskInput" placeholder="Enter main task">
+<button onclick="addTask()">Add Task</button>
+
+<div id="taskList"></div>
+
+</div>
+
+<script>
+let tasks=[];
+
+function addTask(){
+    let name=document.getElementById("taskInput").value;
+    if(!name) return;
+
+    tasks.push({
+        name:name,
+        done:false,
+        link:"",
+        comment:"",
+        attachment:"",
+        collapsed:false,
+        subtasks:[]
+    });
+
+    document.getElementById("taskInput").value="";
+    renderTasks();
+}
+
+function addSubtask(i){
+    let input=document.getElementById("subtaskInput"+i);
+    if(!input.value) return;
+
+    tasks[i].subtasks.push({
+        name:input.value,
+        done:false,
+        link:"",
+        comment:"",
+        attachment:"",
+        collapsed:false
+    });
+
+    input.value="";
+    renderTasks();
+}
+
+function toggleCollapse(type,i,j){
+    if(type==="task"){
+        tasks[i].collapsed=!tasks[i].collapsed;
+    } else {
+        tasks[i].subtasks[j].collapsed=
+        !tasks[i].subtasks[j].collapsed;
+    }
+    renderTasks();
+}
+
+function toggleTask(i){
+    tasks[i].done=!tasks[i].done;
+    renderTasks();
+}
+
+function toggleSubtask(i,j){
+    tasks[i].subtasks[j].done=
+    !tasks[i].subtasks[j].done;
+    renderTasks();
+}
+
+function updateField(type,i,j,field,value){
+    if(type==="task"){
+        tasks[i][field]=value;
+    } else {
+        tasks[i].subtasks[j][field]=value;
+    }
+}
+
+function calculateProgress(){
+    let total=0, completed=0;
+
+    tasks.forEach(t=>{
+        total++;
+        if(t.done) completed++;
+
+        t.subtasks.forEach(s=>{
+            total++;
+            if(s.done) completed++;
+        });
+    });
+
+    let percent=total===0?0:
+    Math.round((completed/total)*100);
+
+    document.getElementById("progressBar").style.width=percent+"%";
+    document.getElementById("progressBar").innerText=percent+"%";
+    document.getElementById("progressText").innerText=
+    "Completed: "+percent+"% | Remaining: "+(100-percent)+"%";
+
+    document.getElementById("totalItems").innerText=total;
+    document.getElementById("completedItems").innerText=completed;
+    document.getElementById("pendingItems").innerText=total-completed;
+    document.getElementById("completionPercent").innerText=percent+"%";
+}
+
+function renderTasks(){
+    let container=document.getElementById("taskList");
+    container.innerHTML="";
+
+    tasks.forEach((task,i)=>{
+
+        let taskDiv=document.createElement("div");
+        taskDiv.className="task";
+
+        taskDiv.innerHTML=`
+        <div class="task-header"
+        onclick="toggleCollapse('task',${i})">
+            <input type="checkbox"
+            class="checkbox"
+            ${task.done?"checked":""}
+            onclick="event.stopPropagation();toggleTask(${i})">
+            <strong>${task.name}</strong>
+        </div>
+
+        <div class="collapsible-content"
+        style="display:${task.collapsed?'none':'block'}">
+
+        <label>Link</label>
+        <input type="text" value="${task.link}"
+        onchange="updateField('task',${i},null,'link',this.value)">
+
+        <label>Attachment</label>
+        <input type="file"
+        onchange="updateField('task',${i},null,'attachment',this.files[0]?.name)">
+        <small>${task.attachment?task.attachment:""}</small>
+
+        <label>Comment</label>
+        <textarea
+        onchange="updateField('task',${i},null,'comment',this.value)">
+        ${task.comment||""}</textarea>
+
+        <label>Add Subtask</label>
+        <input type="text" id="subtaskInput${i}"
+        placeholder="Enter subtask">
+        <button onclick="addSubtask(${i})">
+        Add</button>
+        </div>
+        `;
+
+        task.subtasks.forEach((sub,j)=>{
+            let subDiv=document.createElement("div");
+            subDiv.className="subtask";
+
+            subDiv.innerHTML=`
+            <div onclick="toggleCollapse('sub',${i},${j})">
+                <input type="checkbox"
+                class="checkbox"
+                ${sub.done?"checked":""}
+                onclick="event.stopPropagation();toggleSubtask(${i},${j})">
+                ${sub.name}
+            </div>
+
+            <div class="collapsible-content"
+            style="display:${sub.collapsed?'none':'block'}">
+
+            <label>Link</label>
+            <input type="text" value="${sub.link}"
+            onchange="updateField('sub',${i},${j},'link',this.value)">
+
+            <label>Attachment</label>
+            <input type="file"
+            onchange="updateField('sub',${i},${j},'attachment',this.files[0]?.name)">
+            <small>${sub.attachment?sub.attachment:""}</small>
+
+            <label>Comment</label>
+            <textarea
+            onchange="updateField('sub',${i},${j},'comment',this.value)">
+            ${sub.comment||""}</textarea>
+
+            </div>
+            `;
+
+            taskDiv.appendChild(subDiv);
+        });
+
+        container.appendChild(taskDiv);
+    });
+
+    calculateProgress();
+}
+</script>
+
+</body>
+</html>
